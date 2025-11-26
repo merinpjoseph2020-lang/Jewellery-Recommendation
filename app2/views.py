@@ -70,21 +70,25 @@ from django.contrib.auth import authenticate, login as auth_login
 from django.contrib import messages
 from django.shortcuts import render, redirect
 
-def login(request):
+from django.contrib.auth import authenticate, login as auth_login
+from django.contrib.auth.models import User
+from django.shortcuts import render, redirect
+from django.contrib import messages
+
+def user_login(request):   # ✔ rename the view (not "login")
     if request.method == 'POST':
         email = request.POST['email']
         password = request.POST['password']
 
-        # Convert email to username (since Django's default authenticate uses username)
         try:
             user_obj = User.objects.get(email=email)
-            username = user_obj.username  # get the corresponding username
+            username = user_obj.username
             user = authenticate(request, username=username, password=password)
         except User.DoesNotExist:
             user = None
 
         if user is not None:
-            auth_login(request, user)
+            auth_login(request, user)  # ✔ now works correctly
             messages.success(request, "Welcome back to Leonora Jewels!")
             return redirect('image_list')
         else:
@@ -93,10 +97,11 @@ def login(request):
 
     return render(request, "login.html")
 
+
 def logout(request):
     auth_logout(request)
     messages.success(request, "You have been logged out successfully.")
-    return redirect('login')
+    return redirect('user_login')
 
 
 def about(request):
@@ -106,10 +111,7 @@ from django.contrib.auth import logout as auth_logout
 from django.contrib import messages
 from django.shortcuts import redirect
 
-def logout(request):
-    auth_logout(request)
-    messages.success(request, "You have been logged out successfully.")
-    return redirect('login')  # redirect to your login page
+ # redirect to your login page
 from .models import product_details,cartItem
 def image_list(request):
     images=product_details.objects.all()
@@ -150,7 +152,7 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from .models import cartItem
 
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def cart(request):
     # Fetch only cart items for the logged-in user
     cart_items = cartItem.objects.filter(user=request.user)
@@ -174,7 +176,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from .models import cartItem, product_details
 
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def cart(request):
     cart_items = cartItem.objects.filter(user=request.user)
     subtotal = sum(item.product.price * item.quantity for item in cart_items)
@@ -189,7 +191,7 @@ def cart(request):
     })
 
 
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def add_to_cart(request, product_id):
     product = get_object_or_404(product_details, id=product_id)
 
@@ -202,7 +204,7 @@ def add_to_cart(request, product_id):
     return redirect('cart')
 
 
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def update_cart(request, item_id):
     item = get_object_or_404(cartItem, id=item_id, user=request.user)
     if request.method == "POST":
@@ -211,7 +213,7 @@ def update_cart(request, item_id):
     return redirect('cart')
 
 
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def remove_cart_item(request, item_id):
     cart_item = get_object_or_404(cartItem, id=item_id, user=request.user)
     cart_item.delete()
@@ -285,7 +287,7 @@ from .models import cartItem, Billing, Order, OrderItem
 from .forms import DeliveryDetailsForm
 
 # ------------------------ Checkout ------------------------ #
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def checkout(request):
     # Fetch only cart items for the logged-in user
     cart_items = cartItem.objects.filter(user=request.user)
@@ -330,7 +332,7 @@ def checkout(request):
 
 
 # ------------------------ Order Summary ------------------------ #
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def order_summary(request):
     cart_items = cartItem.objects.filter(user=request.user)
     if not cart_items.exists():
@@ -364,7 +366,7 @@ def order_summary(request):
 
 
 # ------------------------ Payment Success ------------------------ #
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def payment_success(request):
     # Clear only the logged-in user's cart
     cart_items = cartItem.objects.filter(user=request.user)
@@ -373,7 +375,7 @@ def payment_success(request):
 
 
 # ------------------------ Order History ------------------------ #
-@login_required(login_url='login')
+@login_required(login_url='user_login')
 def order_history(request):
     orders = Order.objects.filter(user=request.user).order_by('-order_date')
     return render(request, "order_history.html", {'orders': orders})
@@ -569,4 +571,100 @@ def outfit_upload(request):
 
     return render(request, "outfit_recommendation.html", {
         "products": recommended_products,
+    })
+from django.shortcuts import render
+from django.contrib.auth.models import User
+from .models import product_details, Order
+
+
+
+from django.contrib.auth.models import User
+from django.contrib.auth.models import User
+from django.shortcuts import render, redirect
+
+def manage_users(request):
+    users = User.objects.all()
+    return render(request, "manage_users.html", {"users": users})
+
+def delete_user(request, id):
+    user = User.objects.get(id=id)
+    user.delete()
+    return redirect("manage_users")
+from django.shortcuts import render, redirect, get_object_or_404
+from .models import product_details
+
+def manage_products(request):
+    products = product_details.objects.all()
+    return render(request, "manage_products.html", {"products": products})
+
+def delete_product(request, id):
+    product = get_object_or_404(product_details, id=id)
+    product.delete()
+    return redirect("manage_products")
+
+def add_product(request):
+    if request.method == "POST":
+        title = request.POST.get("title")
+        description = request.POST.get("description")
+        price = request.POST.get("price")
+        category = request.POST.get("category")
+        image = request.FILES.get("image")
+
+        product_details.objects.create(
+            title=title,
+            description=description,
+            price=price,
+            category=category,
+            image=image
+        )
+
+        return redirect("manage_products")
+
+    return render(request, "add_product.html")
+def edit_product(request, id):
+    product = get_object_or_404(product_details, id=id)
+
+    if request.method == "POST":
+        product.title = request.POST.get("title")
+        product.description = request.POST.get("description")
+        product.price = request.POST.get("price")
+        product.category = request.POST.get("category")
+
+        if request.FILES.get("image"):
+            product.image = request.FILES.get("image")
+
+        product.save()
+        return redirect("manage_products")
+
+    return render(request, "edit_product.html", {"product": product})
+from django.contrib.auth import authenticate, login
+from django.contrib import messages
+
+def admin_login(request):
+    if request.method == "POST":
+        username = request.POST.get("username")
+        password = request.POST.get("password")
+
+        user = authenticate(request, username=username, password=password)
+
+        if user is not None and user.is_staff:  # Only admin/staff allowed
+            login(request, user)
+            return redirect("admin_dashboard")
+        else:
+            messages.error(request, "Invalid admin credentials!")
+
+    return render(request, "admin_login.html")
+from django.contrib.admin.views.decorators import staff_member_required
+
+def admin_dashboard(request):
+    total_users = User.objects.count()
+    total_products = product_details.objects.count()
+    total_orders = Order.objects.count()
+    total_revenue = sum(o.total_amount or 0 for o in Order.objects.all())
+
+    return render(request, "admin_dashboard.html", {
+        "total_users": total_users,
+        "total_products": total_products,
+        "total_orders": total_orders,
+        "total_revenue": total_revenue,
     })

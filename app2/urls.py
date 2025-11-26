@@ -10,7 +10,7 @@ urlpatterns=[
              path('image_list/',views.image_list,name='image_list'),
             path('about/',views.about,name='about'),
             path('contact/',views.contact,name='contact'),
-            path('login/',views.login,name='login'),
+            path('user_login/',views.user_login,name='user_login'),
             path('signup/',views.signup,name='signup'),
             path('logout/', views.logout, name='logout'),
             path('singlepr/<int:id>/',views.singleproduct,name='singleproduct'),
@@ -30,9 +30,21 @@ urlpatterns=[
                     path("recommendations/", views.recommendation_page, name="recommendations"),
                     path("product/<int:product_id>/", views.view_product, name="view_product"),
                         path("upload-outfit/", views.outfit_upload, name="upload_outfit"),
+                        path('admin-dashboard/', views.admin_dashboard, name='admin_dashboard'),
+                        
+     path("manage-users/", views.manage_users, name="manage_users"),
+    path("delete-user/<int:id>/", views.delete_user, name="delete_user"),
+     path("manage-products/", views.manage_products, name="manage_products"),
+    path("delete-product/<int:id>/", views.delete_product, name="delete_product"),
 
+    # Optional (ask me for code)
+    path("add-product/", views.add_product, name="add_product"),
+    path("edit-product/<int:id>/", views.edit_product, name="edit_product"),
+    path("admin-login/", views.admin_login, name="admin_login"),
 
-
+    
+                        # Manage Users
+   
 
 
 

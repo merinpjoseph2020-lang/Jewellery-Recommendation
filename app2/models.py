@@ -195,3 +195,6 @@ class OutfitRecommendation(models.Model):
 
     def __str__(self):
         return f"{self.product.title} for Outfit {self.outfit.id}"
+from django.db import models
+from django.contrib.auth.models import AbstractUser
+
