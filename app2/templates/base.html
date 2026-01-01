@@ -1,0 +1,154 @@
+{% load static %}
+
+<!-- 🌸 Floating Chatbot Widget (Visible on Every Page) -->
+<button id="chatBtn">💬</button>
+
+<div id="chatContainer">
+  <div id="chatHeader">Glam Shop Assistant</div>
+  <div id="chatbox"></div>
+
+  <div id="inputArea">
+    <input id="userInput" type="text" placeholder="Type your message..." />
+    <button id="sendBtn">Send</button>
+  </div>
+</div>
+
+<style>
+  #chatBtn {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background: #ff4da6;
+    color: white;
+    padding: 15px 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+
+  #chatContainer {
+    width: 350px;
+    height: 500px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0px 4px 18px rgba(0,0,0,0.25);
+    position: fixed;
+    bottom: 90px;
+    right: 25px;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #chatHeader {
+    background: #ff4da6;
+    padding: 15px;
+    color: white;
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+  }
+  #chatbox {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: #fafafa;
+  }
+
+  #inputArea {
+    display: flex;
+    padding: 10px;
+    background: #f0f0f0;
+  }
+  #userInput {
+    flex: 1;
+    padding: 10px;
+    border-radius: 20px;
+    border: 1px solid #ccc;
+  }
+  #sendBtn {
+    margin-left: 10px;
+    padding: 10px 15px;
+    background: #ff4da6;
+    color: white;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+  }
+  .bot, .user {
+    margin: 8px 0;
+    max-width: 75%;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+  .bot { background: #ececec; }
+  .user { background: #ffb3d9; margin-left: auto; }
+</style>
+
+<script>
+  let step = 0;
+  let userData = { name: "", email: "", phone: "", enquiry: "" };
+
+  const chatbox = document.getElementById("chatbox");
+  const chatContainer = document.getElementById("chatContainer");
+  const chatBtn = document.getElementById("chatBtn");
+
+  chatBtn.onclick = () => {
+    chatContainer.style.display =
+      chatContainer.style.display === "flex" ? "none" : "flex";
+  };
+
+  function addMessage(text, sender) {
+    let msg = document.createElement("div");
+    msg.className = sender;
+    msg.textContent = text;
+    chatbox.appendChild(msg);
+    chatbox.scrollTop = chatbox.scrollHeight;
+  }
+
+  function bot(msg) { addMessage(msg, "bot"); }
+  function user(msg) { addMessage(msg, "user"); }
+
+  bot("Hello! 👋 How can I help you today? (Virtual Try-On / Book Appointment)");
+
+  document.getElementById("sendBtn").onclick = function () {
+    let text = document.getElementById("userInput").value.trim();
+    if (!text) return;
+
+    user(text);
+    document.getElementById("userInput").value = "";
+
+    if (step === 0) {
+      userData.enquiry = text;
+      bot("Great! ✨ May I know your full name?");
+      step = 1;
+
+    } else if (step === 1) {
+      userData.name = text;
+      bot("Please provide your email address 📧");
+      step = 2;
+
+    } else if (step === 2) {
+      userData.email = text;
+      bot("Finally, your phone number please 📞");
+      step = 3;
+
+    } else if (step === 3) {
+      userData.phone = text;
+
+      fetch("/chatbot_submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData),
+      })
+        .then((res) => res.json())
+        .then((data) => bot(data.message));
+
+      step = 4;
+
+    } else {
+      bot("Our delivery partner will contact you soon! 😊");
+    }
+  };
+</script>

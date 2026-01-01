@@ -28,13 +28,14 @@ class contact(models.Model):
 #         return self.product.price*self.quantity
 #     def __str__(self):
 #         return f"{self.quantity} of {self.product.title}"
+from django.db import models
+from django.contrib.auth.models import User
+
 class product_details(models.Model):
     title = models.CharField(max_length=50)
     description = models.TextField()
     image = models.ImageField(upload_to='images/')
     price = models.IntegerField()
-
-    # Category needed for recommendations
     category = models.CharField(
         max_length=50,
         choices=[
@@ -46,9 +47,17 @@ class product_details(models.Model):
         ],
         default="fashion"
     )
+    virtual_try_on = models.BooleanField(default=False)  # ✅ New field
 
     def __str__(self):
         return self.title
+class Booking(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    product = models.ForeignKey(product_details, on_delete=models.CASCADE)
+    booked_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user.username} booked {self.product.title}"
 
 from django.db import models
 from django.contrib.auth.models import User
@@ -197,4 +206,43 @@ class OutfitRecommendation(models.Model):
         return f"{self.product.title} for Outfit {self.outfit.id}"
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+
+class Festival(models.Model):
+    name = models.CharField(max_length=50)
+    description = models.TextField(blank=True, null=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+
+    # Connect to jewellery products
+    products = models.ManyToManyField('product_details', blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+from django.db import models
+
+class ChatbotEnquiry(models.Model):
+    name = models.CharField(max_length=255)
+    email = models.EmailField()
+    phone = models.CharField(max_length=20)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+from django.db import models
+
+from django.contrib.auth.models import User
+
+class ChatMessage(models.Model):
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    enquiry = models.TextField()
+    name = models.CharField(max_length=255)
+    email = models.EmailField()
+    phone = models.CharField(max_length=20)
+    bot_reply = models.TextField()
+    timestamp = models.DateTimeField(auto_now_add=True)
 

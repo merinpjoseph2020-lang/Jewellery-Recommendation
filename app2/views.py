@@ -668,3 +668,177 @@ def admin_dashboard(request):
         "total_orders": total_orders,
         "total_revenue": total_revenue,
     })
+
+# near top of views.py
+
+
+# Optional simple admin-like views for creating/editing festival entries via site (protect with staff check)
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from .models import Festival, product_details
+
+# ------------------ FESTIVAL RECOMMENDATIONS ------------------ #
+@login_required  # optional: remove if accessible to all users
+def festival_recommendations(request):
+    festivals = Festival.objects.all()
+    selected_festival = None
+    recommended_products = None
+
+    if request.method == "POST":
+        festival_id = request.POST.get("festival_id")
+        if festival_id:
+            selected_festival = get_object_or_404(Festival, id=festival_id)
+            recommended_products = selected_festival.products.all()
+
+    return render(request, "festival_recommendations.html", {
+        "festivals": festivals,
+        "selected_festival": selected_festival,
+        "recommended_products": recommended_products,
+    })
+
+from django.shortcuts import render
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+import json
+
+from django.shortcuts import render
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+import json
+from .models import ChatMessage
+
+def chatbot_page(request):
+    return render(request, "chatbot.html")
+
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from .models import ChatMessage, product_details
+import json
+
+# ---------------------------
+# Chatbot Page
+# ---------------------------
+def chatbot_page(request):
+    return render(request, "chatbot.html")
+
+
+# ---------------------------
+# Chatbot Submit
+# ---------------------------
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.shortcuts import render
+from .models import product_details, ChatMessage
+import json
+
+from django.shortcuts import render, get_object_or_404
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth.decorators import login_required
+from .models import ChatMessage, product_details, Booking
+import json
+
+@login_required
+def chatbot_page(request):
+    return render(request, "chatbot.html")
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import AnonymousUser
+
+@csrf_exempt
+def chatbot_submit(request):
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+
+            message = data.get("enquiry", "").strip()
+            step = data.get("step")
+
+            # STEP 1: Show virtual try-on products
+            if "virtual" in message.lower() or "try on" in message.lower():
+                products = product_details.objects.filter(price__gt=3500)
+
+                product_list = [{
+                    "id": p.id,
+                    "title": p.title,
+                    "price": p.price,
+                    "image": p.image.url if p.image else ""
+                } for p in products]
+
+                return JsonResponse({
+                    "type": "virtual_products",
+                    "products": product_list,
+                    "message": "Here are our premium virtual try-on products ✨"
+                })
+
+            # STEP 2: Book clicked → CHECK LOGIN
+            if step == "book_product":
+
+                if not request.user.is_authenticated:
+                    return JsonResponse({
+                        "type": "login_required",
+                        "message": "🔐 Please login to book this product."
+                    })
+
+                return JsonResponse({
+                    "type": "get_name",
+                    "message": "Great choice 😊 Please enter your name."
+                })
+
+            # STEP 3: Name
+            if step == "get_name":
+                request.session["chat_name"] = message
+                return JsonResponse({
+                    "type": "get_email",
+                    "message": "Please enter your email address 📧"
+                })
+
+            # STEP 4: Email
+            if step == "get_email":
+                request.session["chat_email"] = message
+                return JsonResponse({
+                    "type": "get_phone",
+                    "message": "Please enter your phone number 📞"
+                })
+
+            # STEP 5: Phone → Save booking
+            if step == "get_phone":
+
+                ChatMessage.objects.create(
+                    user=request.user,
+                    enquiry="Virtual Try-On Booking",
+                    name=request.session.get("chat_name"),
+                    email=request.session.get("chat_email"),
+                    phone=message,
+                    bot_reply="Delivery agent will contact you soon"
+                )
+
+                return JsonResponse({
+                    "type": "done",
+                    "message": "✅ Thank you! Our delivery agent will contact you soon."
+                })
+
+            return JsonResponse({
+                "type": "message",
+                "message": "Type *show virtual try on* to begin ✨"
+            })
+
+        except Exception as e:
+            print("CHATBOT ERROR:", e)
+            return JsonResponse({"error": "Something went wrong"}, status=500)
+
+
+@login_required
+def book_product(request, product_id):
+    if request.method == "POST":
+        product = get_object_or_404(product_details, id=product_id, virtual_try_on=True, price__gt=3500)
+        Booking.objects.create(user=request.user, product=product)
+        return JsonResponse({"status": "success", "message": f"You have booked {product.title}!"})
+    return JsonResponse({"error": "Invalid request"}, status=405)
+
+
+from django.contrib.auth import logout
+from django.shortcuts import redirect
+
+def logout_view(request):
+    logout(request)  # Logs out the user
+    return redirect('/')  # Redirect to home page after logout

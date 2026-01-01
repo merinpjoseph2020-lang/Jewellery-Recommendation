@@ -36,11 +36,16 @@ urlpatterns=[
     path("delete-user/<int:id>/", views.delete_user, name="delete_user"),
      path("manage-products/", views.manage_products, name="manage_products"),
     path("delete-product/<int:id>/", views.delete_product, name="delete_product"),
+    path('festival_recommendations/', views.festival_recommendations, name='festival_recommendations'),
 
     # Optional (ask me for code)
     path("add-product/", views.add_product, name="add_product"),
     path("edit-product/<int:id>/", views.edit_product, name="edit_product"),
     path("admin-login/", views.admin_login, name="admin_login"),
+   path('chatbot/', views.chatbot_page, name='chatbot_page'),
+    path('chatbot/submit/', views.chatbot_submit, name='chatbot_submit'),
+    path('book-product/<int:product_id>/', views.book_product, name='book_product'),
+    path('logout/', views.logout_view, name='logout'),
 
     
                         # Manage Users

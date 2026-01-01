@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Virtual Try-On Chatbot</title>
+
+<style>
+/* ---------------- BOT TOGGLE ---------------- */
+#chatbot-toggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #c59d5f;
+  color: white;
+  border-radius: 50%;
+  width: 55px;
+  height: 55px;
+  font-size: 26px;
+  border: none;
+  cursor: pointer;
+  z-index: 9999;
+}
+
+/* ---------------- BOT BOX ---------------- */
+#chatbot-box {
+  position: fixed;
+  bottom: 90px;
+  right: 20px;
+  width: 320px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  display: none;
+  flex-direction: column;
+  z-index: 9999;
+}
+
+/* ---------------- HEADER ---------------- */
+#chatbot-header {
+  background: #c59d5f;
+  color: white;
+  padding: 10px;
+  border-radius: 12px 12px 0 0;
+  font-weight: bold;
+}
+
+/* ---------------- MESSAGES ---------------- */
+#chatbot-messages {
+  height: 280px;
+  overflow-y: auto;
+  padding: 10px;
+  font-size: 14px;
+}
+
+.chat-user { text-align: right; margin-bottom: 8px; }
+.chat-bot { text-align: left; margin-bottom: 8px; }
+
+.chat-bubble {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 18px;
+  max-width: 80%;
+}
+
+.user-bubble { background: #c59d5f; color: white; }
+.bot-bubble { background: #f1f1f1; }
+
+/* ---------------- INPUT ---------------- */
+#chatbot-input {
+  display: flex;
+  border-top: 1px solid #ddd;
+}
+
+#chatbot-input input {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  outline: none;
+}
+
+#chatbot-input button {
+  background: #c59d5f;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+
+/* ---------------- PRODUCT CARD ---------------- */
+.product-card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 6px;
+  margin-top: 6px;
+  text-align: center;
+}
+
+.product-card img {
+  width: 100%;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.product-card button {
+  margin-top: 4px;
+  padding: 5px 8px;
+  border: none;
+  background: #c59d5f;
+  color: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<button id="chatbot-toggle">💬</button>
+
+<div id="chatbot-box">
+  <div id="chatbot-header">Virtual Try-On Assistant</div>
+  <div id="chatbot-messages"></div>
+  <div id="chatbot-input">
+    <input type="text" id="chat-input" placeholder="Type here..." />
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script>
+let currentStep = null;
+let selectedProduct = null;
+
+const box = document.getElementById("chatbot-box");
+const toggle = document.getElementById("chatbot-toggle");
+const messages = document.getElementById("chatbot-messages");
+
+toggle.onclick = () => {
+  box.style.display = box.style.display === "flex" ? "none" : "flex";
+  if (messages.innerHTML === "") {
+    addMessage("Hello 👋 I can help you with virtual try-on products.\nType *show virtual try on*");
+  }
+};
+
+function addMessage(text, sender="bot") {
+  const div = document.createElement("div");
+  div.className = sender === "user" ? "chat-user" : "chat-bot";
+  div.innerHTML = `<span class="chat-bubble ${sender === "user" ? "user-bubble" : "bot-bubble"}">${text}</span>`;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function sendChat() {
+  const input = document.getElementById("chat-input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+
+  fetch("/chatbot/submit/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": getCookie("csrftoken")
+    },
+    body: JSON.stringify({
+      enquiry: text,
+      step: currentStep,
+      product_id: selectedProduct
+    })
+  })
+  .then(res => res.json())
+  .then(data => handleResponse(data));
+}
+
+function handleResponse(data) {
+  if (data.type === "virtual_products") {
+    addMessage(data.message);
+    data.products.forEach(p => {
+      messages.innerHTML += `
+        <div class="product-card">
+          <img src="${p.image}">
+          <strong>${p.title}</strong><br>
+          ₹${p.price}<br>
+          <button onclick="bookProduct(${p.id})">Book</button>
+        </div>
+      `;
+    });
+  }
+  else if (data.type === "login_required") {
+    addMessage(data.message);
+    addMessage(`<a href="/login/" style="color:#c59d5f;font-weight:bold;">Click here to Login</a>`);
+  }
+  else {
+    currentStep = data.type;
+    addMessage(data.message);
+  }
+}
+
+function bookProduct(id) {
+  selectedProduct = id;
+  currentStep = "book_product";
+
+  fetch("/chatbot/submit/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": getCookie("csrftoken")
+    },
+    body: JSON.stringify({ step: currentStep, product_id: id })
+  })
+  .then(res => res.json())
+  .then(data => handleResponse(data));
+}
+
+function getCookie(name) {
+  let value = null;
+  document.cookie.split(";").forEach(c => {
+    if (c.trim().startsWith(name + "=")) {
+      value = decodeURIComponent(c.trim().substring(name.length + 1));
+    }
+  });
+  return value;
+}
+</script>
+
+</body>
+</html>
