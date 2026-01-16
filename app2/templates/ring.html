@@ -123,7 +123,8 @@
 
   <!-- HEADER -->
   <header>
-    <a href="index.html" id="logo">✨ Leonora Jewels</a>
+    <a href="{% url 'index' %}" id="logo">✨ Leonora Jewels</a>
+
     <nav>
       
       <a href="{% url 'order_history' %}" title="My Orders">📦</a>
@@ -145,6 +146,10 @@
         <li><a href="{% url 'upload_outfit' %}">Outfit-Matching</a></li>
         
         <li><a href="{% url 'festival_recommendations' %}">Ocassion-based  Collection</a></li>
+        <a href="{% url 'logout' %}" 
+   style="color: #c59d5f; font-weight: 600; text-decoration: none;">
+   Logout
+</a>
     </ul>
   </nav>
 

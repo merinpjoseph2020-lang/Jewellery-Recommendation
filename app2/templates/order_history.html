@@ -79,6 +79,7 @@
 <body>
 
 <h2>Your Order History</h2>
+
 <div class="order-container">
     {% if orders %}
         {% for order in orders %}
@@ -86,17 +87,18 @@
                 <div class="order-header">
                     <p><strong>Order #{{ order.id }}</strong></p>
                     <p>Date: {{ order.order_date|date:"d M Y" }}</p>
-                    <!-- <p>Status: {{ order.status }}</p> -->
                 </div>
 
                 <div class="order-items">
                     {% for item in order.items.all %}
                         <div class="order-item">
-                            <img src="{{ item.product.image.url }}" alt="{{ item.product.product_name }}">
-                            <h4>{{ item.product.product_name }}</h4>
+                            <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}">
+                            <h4>{{ item.product.title }}</h4>
                             <p>Qty: {{ item.quantity }}</p>
                             <p>₹{{ item.price }}</p>
                         </div>
+                    {% empty %}
+                        <p>No items found for this order.</p>
                     {% endfor %}
                 </div>
 
@@ -106,9 +108,10 @@
             </div>
         {% endfor %}
     {% else %}
-        <p style="text-align:center;">No orders found.</p>
+        <p style="text-align:center;">No completed orders yet.</p>
     {% endif %}
 </div>
+
 
 </body>
 </html>

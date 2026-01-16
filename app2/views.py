@@ -251,21 +251,30 @@ def remove_from_wishlist(request, product_id):
     messages.success(request, "Removed from wishlist ❌")
     return redirect('wishlist')
 
-
-from django.shortcuts import render
+from django.db.models import Q
 
 from django.db.models import Q
 
 def search(request):
-    query = request.GET.get('q', '')
+    query = request.GET.get('q', '').strip().lower()
+    products = product_details.objects.none()
 
-    products = product_details.objects.filter(
-        Q(title__icontains=query) |
-        Q(price__icontains=query) 
-       
-    ) if query else []
+    if query:
+        # If search contains "ring" or "rings" anywhere
+        if 'ring' in query:
+            products = product_details.objects.filter(
+                title__iregex=r'\bring(s)?\b'
+            )
+        else:
+            products = product_details.objects.filter(
+                Q(category__iexact=query) |
+                Q(title__icontains=query)
+            )
 
     return render(request, 'search.html', {'products': products})
+
+
+
 from django.shortcuts import render, redirect
 from .forms import DeliveryDetailsForm
 from .models import cartItem  # Assuming CartItem exists
@@ -289,7 +298,6 @@ from .forms import DeliveryDetailsForm
 # ------------------------ Checkout ------------------------ #
 @login_required(login_url='user_login')
 def checkout(request):
-    # Fetch only cart items for the logged-in user
     cart_items = cartItem.objects.filter(user=request.user)
     subtotal = sum(item.product.price * item.quantity for item in cart_items)
     shipping = 10 if subtotal > 0 else 0
@@ -299,24 +307,12 @@ def checkout(request):
         form = DeliveryDetailsForm(request.POST)
         if form.is_valid():
             delivery = form.save(commit=False)
-            delivery.user = request.user  # Associate with logged-in user
+            delivery.user = request.user
             delivery.save()
 
-            # Create an Order
-            order = Order.objects.create(user=request.user, total_amount=total_price)
+            # ✅ NO ORDER CREATED HERE
 
-            # Create Order Items
-            for item in cart_items:
-                OrderItem.objects.create(
-                    order=order,
-                    product=item.product,
-                    quantity=item.quantity,
-                    price=item.product.price
-                )
-
-            # Clear the user's cart
-            
-
+            # Redirect to payment page / order summary
             return redirect('order_summary')
     else:
         form = DeliveryDetailsForm()
@@ -329,7 +325,6 @@ def checkout(request):
         'form': form
     }
     return render(request, 'checkout.html', context)
-
 
 # ------------------------ Order Summary ------------------------ #
 @login_required(login_url='user_login')
@@ -349,36 +344,64 @@ def order_summary(request):
     client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
     amount = int(total_price * 100)  # Amount in paise
 
-    order = client.order.create({
+    razorpay_order = client.order.create({
         "amount": amount,
         "currency": "INR",
         "payment_capture": 1
     })
 
+    # Pass Razorpay order details to frontend
     return render(request, "order_summary.html", {
         "cart_items": cart_items,
         "total_price": total_price,
         "delivery": delivery,
         "razorpay_key": settings.RAZORPAY_KEY_ID,
-        "razorpay_order_id": order["id"],
+        "razorpay_order_id": razorpay_order["id"],
         "amount": amount
     })
 
 
-# ------------------------ Payment Success ------------------------ #
 @login_required(login_url='user_login')
 def payment_success(request):
-    # Clear only the logged-in user's cart
+    # Get cart items of user
     cart_items = cartItem.objects.filter(user=request.user)
+    if not cart_items.exists():
+        return redirect('cart')  # Nothing to process
+
+    # Calculate total
+    total = sum(item.product.price * item.quantity for item in cart_items)
+
+    # ✅ Create order only after payment success
+    order = Order.objects.create(
+        user=request.user,
+        total_amount=total
+    )
+
+    # Create OrderItems for each cart item
+    for item in cart_items:
+        OrderItem.objects.create(
+            order=order,
+            product=item.product,
+            quantity=item.quantity,
+            price=item.product.price
+        )
+
+    # Clear cart
     cart_items.delete()
-    return render(request, "payment_success.html")
+
+    return render(request, "payment_success.html", {'order': order})
+
 
 
 # ------------------------ Order History ------------------------ #
+
 @login_required(login_url='user_login')
 def order_history(request):
     orders = Order.objects.filter(user=request.user).order_by('-order_date')
     return render(request, "order_history.html", {'orders': orders})
+
+
+
 def generate_recommendations(user):
     recommended = []
 
