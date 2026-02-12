@@ -1,111 +1,84 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <title>Leonora Jewels - {{ image.title }}</title>
+    <title>{{ image.title }}</title>
 
-  <style>
-    .thumb-img {
-        width: 80px;
-        height: 80px;
-        object-fit: cover;
-        border-radius: 6px;
-        cursor: pointer;
-        border: 2px solid #d4af37;
-        transition: 0.2s;
-    }
+    <style>
+        body {
+            font-family: Arial;
+            background: #fafafa;
+        }
 
-    .thumb-img:hover {
-        border-color: #b69028;
-        transform: scale(1.05);
-    }
-  </style>
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: white;
+            padding: 20px;
+            display: flex;
+            gap: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .btn-cart {
+            padding: 10px 20px;
+            background: #d4af37;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-heart {
+            padding: 8px 12px;
+            background: white;
+            border: 2px solid #d4af37;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+        }
+    </style>
 </head>
 
-<body style="font-family:Arial, sans-serif; margin:0; padding:0; background:#fafafa;">
+<body>
 
-  <!-- Header -->
-  <header style="background:#d4af37; color:#fff; text-align:center; padding:20px;">
-    <h1 style="margin:0;">Leonora Jewels</h1>
-    <p style="margin:5px 0 0;">Elegance in Every Detail</p>
-  </header>
+<h2 style="text-align:center;">Leonora Jewels</h2>
 
-  <!-- Product Section -->
-  <section style="max-width:900px; margin:40px auto; display:flex; background:#fff; padding:20px; border-radius:8px; box-shadow:0 4px 8px rgba(0,0,0,0.1);">
-    
-    <!-- Product Image -->
-    <div style="flex:1; padding:20px;">
+<div class="container">
 
-      <!-- Main Image -->
-      <img id="mainImage" src="{{ image.image.url }}" alt="{{ image.title }}" 
-           style="max-width:100%; border-radius:8px;">
+    <!-- Image -->
+    <div>
+        <img src="{{ image.image.url }}" width="350">
+    </div>
 
-      <!-- Gallery Thumbnails -->
-      <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
-        {% for g in image.gallery.all %}
-          <img src="{{ g.image.url }}"
-               onclick="document.getElementById('mainImage').src=this.src"
-               class="thumb-img">
-        {% endfor %}
-      </div>
+    <!-- Details -->
+    <div>
+        <h3>{{ image.title }}</h3>
+        <p>{{ image.description }}</p>
+        <h2>₹ {{ image.price }}</h2>
+
+        <!-- Add to Cart -->
+        <form method="POST" action="{% url 'add_to_cart' image.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-cart">
+                Add To Cart
+            </button>
+        </form>
+
+        <br>
+
+        <!-- Add to Wishlist -->
+        <form method="POST" action="{% url 'add_to_wishlist' image.id %}">
+    {% csrf_token %}
+    <button type="submit" style="font-size:20px; background:none; border:none; cursor:pointer;">
+        ❤️
+    </button>
+</form>
+
 
     </div>
 
-    <!-- Product Details -->
-    <div style="flex:1; padding:20px;">
-      <h2 style="margin-top:0;">{{ image.title }}</h2>
-      <p style="color:#555; line-height:1.6;">{{ image.description }}</p>
-      <p style="font-size:22px; font-weight:bold; color:#d4af37;">₹{{ image.price }}</p>
-
-      <!-- Add to Cart Form -->
-      <form method="POST" action="{% url 'add_to_cart' image.id %}">
-        {% csrf_token %}
-
-        <div style="display:flex; align-items:center; gap:10px;">
-          
-          <!-- Quantity -->
-          <label style="font-weight:bold;">Quantity:</label>
-          <select name="quantity" style="padding:5px; border:1px solid #ccc; border-radius:4px;">
-            {% for i in "12345" %}
-              <option value="{{ i }}">{{ i }}</option>
-            {% endfor %}
-          </select>
-
-          <!-- Wishlist Icon -->
-          <a href="#" 
-             style="display:inline-block; padding:8px 12px; background:#fff; 
-                    border:2px solid #d4af37; border-radius:50%; 
-                    font-size:18px; color:#d4af37; text-decoration:none; 
-                    font-weight:bold; text-align:center;">
-            ♡
-          </a>
-
-          <!-- Add to Cart Button -->
-          <button type="submit"
-             style="padding:10px 20px; background:linear-gradient(45deg,#d4af37,#f1c40f); 
-                    color:#fff; border:none; border-radius:4px; text-decoration:none; font-weight:600; cursor:pointer;">
-            Add to Cart
-          </button>
-
-        </div>
-      </form>
-
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer style="background:#333; color:#fff; text-align:center; padding:100px;">
-    <p style="margin:10px 0;">&copy; 2025 Leonora Jewels. All Rights Reserved.</p>
-
-    <!-- Social Media Links -->
-    <div style="margin-top:20px;">
-      <a href="#" style="margin:0 10px; text-decoration:none; font-size:20px; color:#fff; background:#3b5998; padding:10px 14px; border-radius:50%;">F</a>
-      <a href="#" style="margin:0 10px; text-decoration:none; font-size:20px; color:#fff; background:#1da1f2; padding:10px 14px; border-radius:50%;">T</a>
-      <a href="#" style="margin:0 10px; text-decoration:none; font-size:20px; color:#fff; background:#e4405f; padding:10px 14px; border-radius:50%;">I</a>
-      <a href="#" style="margin:0 10px; text-decoration:none; font-size:20px; color:#fff; background:#bd081c; padding:10px 14px; border-radius:50%;">P</a>
-    </div>
-  </footer>
+</div>
 
 </body>
 </html>

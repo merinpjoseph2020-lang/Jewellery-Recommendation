@@ -33,6 +33,9 @@
             <option value="fashion" {% if product.category == "fashion" %}selected{% endif %}>Fashion</option>
         </select>
 
+        <label>Stock</label>
+        <input type="number" name="stock" class="form-control mb-3"  value="{{ product.stock }}" required>
+
         <label>Current Image</label><br>
         {% if product.image %}
             <img src="{{ product.image.url }}" width="120" class="rounded mb-3">

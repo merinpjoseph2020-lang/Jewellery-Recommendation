@@ -39,36 +39,56 @@ def contact(request):
         
     return render(request,"contact.html")
 
+# def signup(request):
+#     if request.method=='POST':
+#         fullname=request.POST['fullname']
+#         email=request.POST['email']
+#         passwd=request.POST['passwd']
+#         if User.objects.filter(username=fullname).exists():
+#             messages.error(request,"username already exists")
+#         if User.objects.filter(email=email).exists():
+#             messages.error(request,"username already exists")
+#         user=User.objects.create_user(username=fullname,email=email,password=passwd)
+#         user.save()
+#         messages.success(request,"Registration successfull")
+#         return redirect('image_list')
+
+
+#     return render(request,"signup.html")
+
+
+from django.contrib.auth import login
+
 def signup(request):
-    if request.method=='POST':
-        fullname=request.POST['fullname']
-        email=request.POST['email']
-        passwd=request.POST['passwd']
+    if request.method == 'POST':
+        fullname = request.POST['fullname']
+        email = request.POST['email']
+        passwd = request.POST['passwd']
+
         if User.objects.filter(username=fullname).exists():
-            messages.error(request,"username already exists")
+            messages.error(request, "Username already exists")
+            return redirect('signup')
+
         if User.objects.filter(email=email).exists():
-            messages.error(request,"username already exists")
-        user=User.objects.create_user(username=fullname,email=email,password=passwd)
+            messages.error(request, "Email already exists")
+            return redirect('signup')
+
+        user = User.objects.create_user(
+            username=fullname,
+            email=email,
+            password=passwd
+        )
         user.save()
-        messages.success(request,"Registration successfull")
+
+        login(request, user)   # ✅ IMPORTANT
+
+        messages.success(request, "Registration successful")
         return redirect('image_list')
 
+    return render(request, "signup.html")
 
-    return render(request,"signup.html")
 
 
-from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login as auth_login
-from django.contrib import messages
-
-from django.shortcuts import render, redirect
-from django.contrib import messages
-from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
-
-from django.contrib.auth.models import User
-from django.contrib.auth import authenticate, login as auth_login
-from django.contrib import messages
-from django.shortcuts import render, redirect
 
 from django.contrib.auth import authenticate, login as auth_login
 from django.contrib.auth.models import User
@@ -120,9 +140,27 @@ def image_list_1(request):
     images=product_details.objects.all()
     return render(request,'neck.html',{'images' :images})
 
-def singleproduct(request,id):
-    image=get_object_or_404(product_details,id=id)
-    return render(request,"product.html",{"image":image})
+# def singleproduct(request,id):
+#     image=get_object_or_404(product_details,id=id)
+#     return render(request,"product.html",{"image":image})
+
+from .models import Wishlist
+
+def singleproduct(request, id):
+    image = get_object_or_404(product_details, id=id)
+
+    in_wishlist = False
+    if request.user.is_authenticated:
+        in_wishlist = Wishlist.objects.filter(
+            user=request.user,
+            product=image
+        ).exists()
+
+    return render(request, "product.html", {
+        "image": image,
+        "in_wishlist": in_wishlist
+    })
+
 
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import cartItem, product_details
@@ -154,13 +192,9 @@ from .models import cartItem
 
 @login_required(login_url='user_login')
 def cart(request):
-    # Fetch only cart items for the logged-in user
     cart_items = cartItem.objects.filter(user=request.user)
 
-    # Calculate subtotal
     subtotal = sum(item.product.price * item.quantity for item in cart_items)
-    
-    # Shipping logic (example)
     shipping = 10 if subtotal > 0 else 0
     total = subtotal + shipping
 
@@ -170,7 +204,6 @@ def cart(request):
         'shipping': shipping,
         'total': total,
     })
-
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
@@ -240,19 +273,57 @@ def add_to_wishlist(request, product_id):
         messages.info(request, "Already in wishlist!")
 
     return redirect('wishlist')
-@login_required
+
+
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib import messages
+from .models import product_details, Wishlist
+
+
+# @login_required
+# def add_to_wishlist(request, product_id):
+#     product = get_object_or_404(product_details, id=product_id)
+
+#     Wishlist.objects.get_or_create(
+#         user=request.user,
+#         product=product
+#     )
+
+#     return redirect('wishlist')
+# from django.contrib.auth.decorators import login_required
+
+# @login_required(login_url='user_login')
+# def add_to_wishlist(request, product_id):
+#     if request.method == "POST":
+#         print("POST HIT")
+
+#         product = get_object_or_404(product_details, id=product_id)
+
+#         Wishlist.objects.get_or_create(
+#             user=request.user,
+#             product=product
+#         )
+
+#     return redirect('singleproduct', id=product_id)
+
+
+
+@login_required(login_url='user_login')
 def wishlist(request):
     items = Wishlist.objects.filter(user=request.user)
     return render(request, "wishlist.html", {"items": items})
-@login_required
+
+
+@login_required(login_url='user_login')
 def remove_from_wishlist(request, product_id):
     item = get_object_or_404(Wishlist, user=request.user, product_id=product_id)
     item.delete()
     messages.success(request, "Removed from wishlist ❌")
     return redirect('wishlist')
 
-from django.db.models import Q
 
+from django.db.models import Q
 from django.db.models import Q
 
 def search(request):
@@ -260,19 +331,30 @@ def search(request):
     products = product_details.objects.none()
 
     if query:
-        # If search contains "ring" or "rings" anywhere
-        if 'ring' in query:
+        words = query.split()  # Split query into individual words
+
+        # Flags to detect if the query mentions rings or earrings
+        ring_flag = any('ring' in word for word in words) and not any('earring' in word for word in words)
+        earring_flag = any('earring' in word for word in words)
+
+        if ring_flag:
+            # Match any title containing ring or rings
             products = product_details.objects.filter(
-                title__iregex=r'\bring(s)?\b'
+                title__iregex=r'\b(ring|rings)\b'
+            )
+        elif earring_flag:
+            # Match any title containing earring or earrings
+            products = product_details.objects.filter(
+                title__iregex=r'\b(earring|earrings)\b'
             )
         else:
+            # General search: category exact match or title contains query
             products = product_details.objects.filter(
                 Q(category__iexact=query) |
                 Q(title__icontains=query)
             )
 
     return render(request, 'search.html', {'products': products})
-
 
 
 from django.shortcuts import render, redirect
@@ -360,24 +442,58 @@ def order_summary(request):
         "amount": amount
     })
 
+# @login_required(login_url='user_login')
+# def payment_success(request):
+#     cart_items = cartItem.objects.filter(user=request.user)
+
+#     if not cart_items.exists():
+#         return redirect('cart')
+
+#     total = sum(item.product.price * item.quantity for item in cart_items)
+
+#     order = Order.objects.create(
+#         user=request.user,
+#         total_amount=total
+#     )
+
+#     order_items = []
+#     for item in cart_items:
+#         order_item = OrderItem.objects.create(
+#             order=order,
+#             product=item.product,
+#             quantity=item.quantity,
+#             price=item.product.price
+#         )
+#         order_items.append(order_item)
+
+#     cart_items.delete()
+
+#     return render(request, "payment_receipt.html", {
+#         "order": order,
+#         "order_items": order_items
+#     })
+
 
 @login_required(login_url='user_login')
 def payment_success(request):
-    # Get cart items of user
     cart_items = cartItem.objects.filter(user=request.user)
+
     if not cart_items.exists():
-        return redirect('cart')  # Nothing to process
+        return redirect('cart')
 
-    # Calculate total
-    total = sum(item.product.price * item.quantity for item in cart_items)
+    # Calculate totals
+    subtotal = sum(item.product.price * item.quantity for item in cart_items)
+    shipping = 10 if subtotal > 0 else 0
+    grand_total = subtotal + shipping
 
-    # ✅ Create order only after payment success
+    # Create Order
     order = Order.objects.create(
         user=request.user,
-        total_amount=total
+        total_amount=grand_total,
+        status='Paid'
     )
 
-    # Create OrderItems for each cart item
+    # Create OrderItems
     for item in cart_items:
         OrderItem.objects.create(
             order=order,
@@ -389,9 +505,15 @@ def payment_success(request):
     # Clear cart
     cart_items.delete()
 
-    return render(request, "payment_success.html", {'order': order})
+    # Pass totals to template
+    context = {
+        "order": order,
+        "subtotal": subtotal,
+        "shipping": shipping,
+        "grand_total": grand_total
+    }
 
-
+    return render(request, "payment_receipt.html", context)
 
 # ------------------------ Order History ------------------------ #
 
@@ -625,6 +747,26 @@ def delete_product(request, id):
     product.delete()
     return redirect("manage_products")
 
+# def add_product(request):
+#     if request.method == "POST":
+#         title = request.POST.get("title")
+#         description = request.POST.get("description")
+#         price = request.POST.get("price")
+#         category = request.POST.get("category")
+#         image = request.FILES.get("image")
+        
+
+#         product_details.objects.create(
+#             title=title,
+#             description=description,
+#             price=price,
+#             category=category,
+#             image=image
+            
+#         )
+
+#         return redirect("manage_products")
+
 def add_product(request):
     if request.method == "POST":
         title = request.POST.get("title")
@@ -632,16 +774,19 @@ def add_product(request):
         price = request.POST.get("price")
         category = request.POST.get("category")
         image = request.FILES.get("image")
+        stock = request.POST.get("stock")  # Get stock from form
 
         product_details.objects.create(
             title=title,
             description=description,
             price=price,
             category=category,
-            image=image
+            image=image,
+            stock=stock
         )
 
         return redirect("manage_products")
+
 
     return render(request, "add_product.html")
 def edit_product(request, id):
@@ -652,6 +797,7 @@ def edit_product(request, id):
         product.description = request.POST.get("description")
         product.price = request.POST.get("price")
         product.category = request.POST.get("category")
+        product.stock = request.POST.get("stock")  # Add stock here
 
         if request.FILES.get("image"):
             product.image = request.FILES.get("image")
@@ -660,6 +806,7 @@ def edit_product(request, id):
         return redirect("manage_products")
 
     return render(request, "edit_product.html", {"product": product})
+    
 from django.contrib.auth import authenticate, login
 from django.contrib import messages
 

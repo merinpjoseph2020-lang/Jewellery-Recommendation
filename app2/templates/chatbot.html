@@ -119,7 +119,7 @@
 <button id="chatbot-toggle">💬</button>
 
 <div id="chatbot-box">
-  <div id="chatbot-header">Virtual Try-On Assistant</div>
+  <div id="chatbot-header">Home Try-On Assistant</div>
   <div id="chatbot-messages"></div>
   <div id="chatbot-input">
     <input type="text" id="chat-input" placeholder="Type here..." />
@@ -138,7 +138,7 @@ const messages = document.getElementById("chatbot-messages");
 toggle.onclick = () => {
   box.style.display = box.style.display === "flex" ? "none" : "flex";
   if (messages.innerHTML === "") {
-    addMessage("Hello 👋 I can help you with virtual try-on products.\nType *show virtual try on*");
+    addMessage("Hello 👋 I can help you with home try-on products.\nType *show home try on*");
   }
 };
 

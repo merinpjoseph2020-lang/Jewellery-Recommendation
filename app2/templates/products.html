@@ -102,10 +102,14 @@
 
   <!-- HEADER -->
   <header>
-    <a href="index.html" id="logo">✨ Leonora Jewels</a>
-    <nav>
-      <a href="cart.html">🛒</a>
+    <a href="{% url 'index' %}" id="logo">✨ Leonora Jewels</a>
+   
+
+      <nav>
+      
+      <a href="{% url 'order_history' %}" title="My Orders">📦</a>
     </nav>
+    
   </header>
 
   <!-- NAV -->

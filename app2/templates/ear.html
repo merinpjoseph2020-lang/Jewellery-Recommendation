@@ -97,16 +97,17 @@
       <a href="{% url 'order_history' %}" title="My Orders">📦</a>
     </nav>
   </header>
-
+{% include "chatbot.html" %}
   <!-- NAV -->
   <nav id="menu">
     <ul>
       <a href="{% url 'search' %}" style="margin-right: 15px;">🔍</a>
       <li><a href="{% url 'image_list' %}">New collection</a></li>
-				<li><a href="{% url 'neck' %}">necklaces</a></li>
-				<li><a href="{% url 'ear' %}">earrings</a></li>
+				<li><a href="{% url 'neck' %}">Necklaces</a></li>
+				<li><a href="{% url 'ear' %}">Earrings</a></li>
 				<li><a href="{% url 'ring' %}">Rings</a></li>
 				<li><a href="{% url 'bracelet' %}">Bracelets</a></li>
+        <li><a href="{% url 'recommendations' %}">For You</a></li>
 				<li><a href="{% url 'about' %}">About us</a></li>
 				<li><a href="{% url 'contact' %}">Contact us</a></li>
         <li><a href="{% url 'upload_outfit' %}">Outfit-Matching</a></li>

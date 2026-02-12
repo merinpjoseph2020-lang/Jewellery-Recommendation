@@ -10,22 +10,22 @@
   <!-- Header -->
   <header style="background:#d4af37; color:#fff; padding:20px; display:flex; align-items:center; justify-content:space-between;">
     <h1 style="margin:0;">
-      <a href="#" style="color:#fff; text-decoration:none;">✨ Diana’s Jewelry</a>
+      <a href="{% url 'index' %}" style="color:#fff; text-decoration:none;">✨ Leonora Jewels</a>
     </h1>
 
     <nav>
       <a href="{% url 'cart' %}" style="margin-left:15px; color:#fff; text-decoration:none; font-size:18px;">
         🛒 <span id="cart-count">{{ cart_items|length }}</span>
       </a>
-      <a href="#" style="margin-left:15px; color:#fff; text-decoration:none; font-size:18px;">
-        ❤️ <span id="wishlist-count">0</span>
+      <a href="{% url 'wishlist' %}" style="margin-left:15px; color:#fff; text-decoration:none; font-size:18px;">
+        ❤️ <span id="wishlist-count"></span>
       </a>
     </nav>
   </header>
 
   <!-- Breadcrumbs -->
   <div style="background:#f8f8f8; padding:10px 20px; font-size:14px;">
-    <a href="#" style="color:#d4af37; text-decoration:none;">Home</a> › Cart
+    <a href="{% url 'index' %}" style="color:#d4af37; text-decoration:none;">Home</a> › Cart
   </div>
 
   <!-- Cart Container -->
